@@ -1,48 +1,15 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.kts.
+# R8 rules for release builds (R8 full mode, code + resource shrinking).
 #
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# The app uses no reflection, Gson/Moshi, ads or in-app billing. Workout history
+# is stored as JSON written and read by hand in WorkoutRecord.toJson()/fromJson(),
+# so obfuscated field names are safe. AndroidX, Material and Konfetti ship their
+# own consumer rules, so they no longer need blanket -keep rules here (those
+# rules stopped R8 from shrinking the libraries at all).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
-
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
+# Keep line numbers so Play Console crash reports can be de-obfuscated with the
+# uploaded mapping.txt.
 -keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
-
-# Keep data classes
--keep class com.gooseco.gotchbible.Card { *; }
--keep class com.gooseco.gotchbible.WorkoutRecord { *; }
-
-# Keep enum classes
--keepclassmembers enum * {
-    public static **[] values();
-    public static ** valueOf(java.lang.String);
-}
-
-# Gson specific rules (if needed in future)
--keepattributes Signature
--keepattributes *Annotation*
--dontwarn sun.misc.**
-
-# Keep Material Components
--keep class com.google.android.material.** { *; }
--dontwarn com.google.android.material.**
-
-# Keep AndroidX
--keep class androidx.** { *; }
--dontwarn androidx.**
-
-# Keep Konfetti library
--keep class nl.dionsegijn.konfetti.** { *; }
+# Konfetti references classes that don't exist on Android; nothing to keep.
 -dontwarn nl.dionsegijn.konfetti.**
