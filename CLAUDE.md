@@ -113,7 +113,7 @@ Version name and code are automatically derived:
 - `androidx.recyclerview:recyclerview` - List displays
 - `nl.dionsegijn:konfetti-xml` - Celebration animations
 
-No testing dependencies currently configured (no test files present).
+Unit tests use Robolectric (`app/src/test`): run `./gradlew testDebugUnitTest`. The GitHub Actions build check runs them on every push.
 
 ## Data Persistence
 
@@ -134,7 +134,7 @@ All data stored locally via SharedPreferences:
 
 ## Important Notes
 
-- APK output filename customized to include version and build type: `gotch-bible-{versionName}-{buildType}.apk` (configured in `app/build.gradle.kts:36-41`)
+- Output files are named `gotch-bible-{versionName}-{buildType}.apk` / `.aab` via `base.archivesName` in `app/build.gradle.kts`
 - ProGuard enabled for release builds with resource shrinking
 - No network permissions or external API calls
 - No analytics or tracking (privacy-focused)

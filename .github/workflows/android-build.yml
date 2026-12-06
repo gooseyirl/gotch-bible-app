@@ -27,15 +27,15 @@ jobs:
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - uses: gradle/actions/setup-gradle@v5
 
-      - name: Build release bundle and APK (unsigned)
+      - name: Build release bundle and APK (unsigned), run unit tests
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease
+          ./gradlew --no-daemon --stacktrace bundleRelease assembleRelease testDebugUnitTest
 
       - name: Save the unsigned bundle and R8 mapping
         uses: actions/upload-artifact@v5
