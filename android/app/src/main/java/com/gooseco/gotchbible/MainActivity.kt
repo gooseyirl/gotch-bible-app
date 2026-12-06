@@ -2,6 +2,7 @@ package com.gooseco.gotchbible
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -10,9 +11,11 @@ import android.text.SpannableString
 import android.text.style.RelativeSizeSpan
 import android.view.View
 import android.view.WindowManager
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -40,6 +43,20 @@ class MainActivity : AppCompatActivity() {
     private var isWorkoutIncomplete = false
     private val handler = Handler(Looper.getMainLooper())
 
+    // Portrait and landscape positions for the workout screen. The activity
+    // handles rotation itself (see AndroidManifest.xml) so a workout in progress
+    // survives it, and swaps these when the window shape changes.
+    private val portraitWorkoutConstraints = ConstraintSet()
+    private val landscapeWorkoutConstraints = ConstraintSet()
+
+    // While the workout screen is showing, Back asks before leaving it instead
+    // of closing the app. On the menu, Back behaves normally (predictive back).
+    private val workoutBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            showBackToMenuDialog()
+        }
+    }
+
     // Track reps per exercise
     private val repCounts = mutableMapOf<Card.Suit, Int>()
     private val cardsCompleted = mutableSetOf<Int>()
@@ -63,13 +80,32 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.updatePadding(top = bars.top, bottom = bars.bottom)
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.updatePadding(left = bars.left, top = bars.top, right = bars.right, bottom = bars.bottom)
             WindowInsetsCompat.CONSUMED
         }
 
+        portraitWorkoutConstraints.clone(binding.workoutLayout)
+        landscapeWorkoutConstraints.clone(this, R.layout.workout_constraints_land)
+        applyWorkoutConstraints(resources.configuration)
+
+        onBackPressedDispatcher.addCallback(this, workoutBackCallback)
+
         soundPlayer = SoundPlayer(this)
         setupClickListeners()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyWorkoutConstraints(newConfig)
+    }
+
+    private fun applyWorkoutConstraints(config: Configuration) {
+        val landscape = config.screenWidthDp > config.screenHeightDp
+        val set = if (landscape) landscapeWorkoutConstraints else portraitWorkoutConstraints
+        set.applyTo(binding.workoutLayout)
     }
 
     private fun setupClickListeners() {
@@ -116,6 +152,7 @@ class MainActivity : AppCompatActivity() {
         binding.menuLayout.visibility = View.VISIBLE
         binding.workoutLayout.visibility = View.GONE
         binding.pageCorner.visibility = View.VISIBLE
+        workoutBackCallback.isEnabled = false
     }
 
     private fun showWorkoutScreen() {
@@ -123,6 +160,7 @@ class MainActivity : AppCompatActivity() {
         binding.workoutLayout.visibility = View.VISIBLE
         binding.pageCorner.visibility = View.GONE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        workoutBackCallback.isEnabled = true
     }
 
     private fun startNewDeck() {
@@ -403,6 +441,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showBackToMenuDialog() {
+        // Ignore during the 3-2-1 countdown: the timer hasn't started yet.
+        if (isCountdownRunning) return
         if (!isWorkoutComplete) {
             isTimerRunning = false
             pausedElapsedTime = System.currentTimeMillis() - startTime
