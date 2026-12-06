@@ -10,7 +10,7 @@ Gotch Bible is an Android workout app based on Karl Gotch's legendary deck-of-ca
 **Min SDK:** API 24 (Android 7.0)
 **Target SDK:** API 36 (Android 16)
 **Language:** Kotlin
-**Build System:** Gradle with Kotlin DSL
+**Build System:** Gradle 9.9 with Kotlin DSL, Android Gradle Plugin 9.5 (built-in Kotlin 2.4)
 
 ## Build Commands
 
@@ -100,7 +100,8 @@ Version name and code are automatically derived:
 - `WorkoutAdapter` - RecyclerView adapter for workout history list
 
 **Key UI Features:**
-- All activities locked to portrait orientation (defined in `AndroidManifest.xml`)
+- No orientation lock. `MainActivity` handles rotation itself (`configChanges` in `AndroidManifest.xml`) so a workout survives it, and applies `res/layout/workout_constraints_land.xml` with a `ConstraintSet` in landscape
+- During a workout, Back shows the "Back to Menu" confirmation (predictive back is enabled)
 - ViewBinding enabled (`app/build.gradle.kts:53`)
 - Material Design Components with custom theme (orange accent)
 
