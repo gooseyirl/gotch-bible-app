@@ -1,6 +1,7 @@
 package com.gooseco.gotchbible
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
@@ -95,6 +96,9 @@ class MainActivity : AppCompatActivity() {
 
         soundPlayer = SoundPlayer(this)
         setupClickListeners()
+
+        val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable && savedInstanceState == null) intent.getStringExtra("demo")?.let { showDemo(it) }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -266,34 +270,7 @@ class MainActivity : AppCompatActivity() {
             val minutes = (elapsedMillis / 1000) / 60
             val timeString = String.format("%02d:%02d", minutes, seconds)
 
-            binding.cardDisplay.visibility = View.GONE
-            binding.exerciseText.visibility = View.GONE
-            binding.instructionText.visibility = View.GONE
-            binding.timerText.visibility = View.GONE
-            binding.progressText.visibility = View.GONE
-            binding.summaryScrollView.visibility = View.VISIBLE
-            binding.backButton.visibility = View.GONE
-            binding.endButton.visibility = View.GONE
-
-            val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
-            val clubsExercise = prefs.getString("CLUBS", "Push-up") ?: "Push-up"
-            val heartsExercise = prefs.getString("HEARTS", "Squat") ?: "Squat"
-            val spadesExercise = prefs.getString("SPADES", "Sit-up") ?: "Sit-up"
-            val diamondsExercise = prefs.getString("DIAMONDS", "Burpee") ?: "Burpee"
-
-            binding.completionMessage.text = "You completed the deck in $timeString!"
-
-            binding.summaryClubsExercise.text = clubsExercise
-            binding.summaryClubsReps.text = "${repCounts[Card.Suit.CLUBS]} reps"
-
-            binding.summaryHeartsExercise.text = heartsExercise
-            binding.summaryHeartsReps.text = "${repCounts[Card.Suit.HEARTS]} reps"
-
-            binding.summarySpadesExercise.text = spadesExercise
-            binding.summarySpadesReps.text = "${repCounts[Card.Suit.SPADES]} reps"
-
-            binding.summaryDiamondsExercise.text = diamondsExercise
-            binding.summaryDiamondsReps.text = "${repCounts[Card.Suit.DIAMONDS]} reps"
+            val (clubsExercise, heartsExercise, spadesExercise, diamondsExercise) = showSummary(timeString)
 
             soundPlayer.playCelebration()
             showCelebration()
@@ -311,6 +288,97 @@ class MainActivity : AppCompatActivity() {
                 diamondsExercise = diamondsExercise
             )
             WorkoutStorage.saveWorkout(this, workout)
+        }
+    }
+
+    /** Shows the end-of-deck summary and returns the four exercise names (clubs, hearts, spades, diamonds). */
+    private fun showSummary(timeString: String): List<String> {
+        binding.cardDisplay.visibility = View.GONE
+        binding.exerciseText.visibility = View.GONE
+        binding.instructionText.visibility = View.GONE
+        binding.timerText.visibility = View.GONE
+        binding.progressText.visibility = View.GONE
+        binding.summaryScrollView.visibility = View.VISIBLE
+        binding.backButton.visibility = View.GONE
+        binding.endButton.visibility = View.GONE
+
+        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
+        val clubsExercise = prefs.getString("CLUBS", "Push-up") ?: "Push-up"
+        val heartsExercise = prefs.getString("HEARTS", "Squat") ?: "Squat"
+        val spadesExercise = prefs.getString("SPADES", "Sit-up") ?: "Sit-up"
+        val diamondsExercise = prefs.getString("DIAMONDS", "Burpee") ?: "Burpee"
+
+        binding.completionMessage.text = "You completed the deck in $timeString!"
+
+        binding.summaryClubsExercise.text = clubsExercise
+        binding.summaryClubsReps.text = "${repCounts[Card.Suit.CLUBS]} reps"
+
+        binding.summaryHeartsExercise.text = heartsExercise
+        binding.summaryHeartsReps.text = "${repCounts[Card.Suit.HEARTS]} reps"
+
+        binding.summarySpadesExercise.text = spadesExercise
+        binding.summarySpadesReps.text = "${repCounts[Card.Suit.SPADES]} reps"
+
+        binding.summaryDiamondsExercise.text = diamondsExercise
+        binding.summaryDiamondsReps.text = "${repCounts[Card.Suit.DIAMONDS]} reps"
+
+        return listOf(clubsExercise, heartsExercise, spadesExercise, diamondsExercise)
+    }
+
+    /**
+     * Debug builds only: `am start ... --es demo <scene>` opens on a screen with
+     * a fixed deck and time, for the store screenshot workflows (scenes in
+     * .github/app.env): menu, card, complete, history, settings.
+     */
+    private fun showDemo(scene: String) {
+        val deck = deckManager.getDeck().shuffled(java.util.Random(52))
+        when (scene) {
+            "card" -> {
+                shuffledCards = deck
+                currentCardIndex = 17
+                highestCardReached = 17
+                isWorkoutComplete = false
+                showWorkoutScreen()
+                binding.summaryScrollView.visibility = View.GONE
+                binding.cardDisplay.visibility = View.VISIBLE
+                binding.cardDisplay.setBackgroundColor(Color.WHITE)
+                binding.cardDisplay.elevation = 8f * resources.displayMetrics.density
+                binding.timerText.visibility = View.VISIBLE
+                binding.progressText.visibility = View.VISIBLE
+                binding.exerciseText.visibility = View.VISIBLE
+                binding.instructionText.visibility = View.VISIBLE
+                binding.instructionText.text = "Tap anywhere to see next card"
+                binding.backButton.visibility = View.VISIBLE
+                binding.endButton.visibility = View.VISIBLE
+                displayCurrentCard()
+                binding.timerText.text = "07:42.3"
+            }
+            "complete" -> {
+                shuffledCards = deck
+                Card.Suit.values().forEach { repCounts[it] = 91 }
+                isWorkoutComplete = true
+                showWorkoutScreen()
+                showSummary("21:37")
+                showCelebration()
+            }
+            "history" -> {
+                getSharedPreferences("GotchBible", Context.MODE_PRIVATE).edit().remove("workouts").commit()
+                val day = 24L * 60 * 60 * 1000
+                val now = System.currentTimeMillis()
+                listOf(1297L, 1342L, 1418L, 1465L, 1533L, 1610L).forEachIndexed { i, secs ->
+                    WorkoutStorage.saveWorkout(
+                        this,
+                        WorkoutRecord(
+                            timestamp = now - (i * 3 + 1) * day, durationMillis = secs * 1000,
+                            clubsReps = 91, heartsReps = 91, spadesReps = 91, diamondsReps = 91,
+                            clubsExercise = "Push-up", heartsExercise = "Squat",
+                            spadesExercise = "Sit-up", diamondsExercise = "Burpee"
+                        )
+                    )
+                }
+                startActivity(Intent(this, PastWorkoutsActivity::class.java))
+            }
+            "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
         }
     }
 

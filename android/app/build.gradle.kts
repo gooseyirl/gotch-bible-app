@@ -19,6 +19,15 @@ android {
         versionCode = versionParts.mapIndexed { index, part ->
             part.toIntOrNull()?.let { it * Math.pow(100.0, (2 - index).toDouble()).toInt() } ?: 0
         }.sum()
+
+        manifestPlaceholders["appLabel"] = "@string/app_name"
+
+        // -PtestBuild=true (the Test APK workflow): a separate app, "Gotch
+        // Bible Test", that installs next to the Google Play version.
+        if (providers.gradleProperty("testBuild").orNull == "true") {
+            applicationIdSuffix = ".test"
+            manifestPlaceholders["appLabel"] = "Gotch Bible Test"
+        }
     }
 
     buildTypes {
