@@ -8,15 +8,14 @@ import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.text.SpannableString
-import android.text.style.RelativeSizeSpan
+import android.animation.ValueAnimator
 import android.view.View
 import android.view.WindowManager
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintSet
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -34,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var soundPlayer: SoundPlayer
 
     private var shuffledCards: List<Card> = emptyList()
+    private var deckSize = DeckSize.FULL
     private var currentCardIndex = 0
     private var highestCardReached = 0
     private var startTime: Long = 0
@@ -76,7 +76,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -101,6 +101,102 @@ class MainActivity : AppCompatActivity() {
         if (debuggable && savedInstanceState == null) intent.getStringExtra("demo")?.let { showDemo(it) }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (binding.menuLayout.visibility == View.VISIBLE) refreshHome()
+    }
+
+    /** Home screen: the exercise on each suit tile and the best time so far. */
+    private fun refreshHome() {
+        binding.tileClubsExercise.text = exerciseFor(Card.Suit.CLUBS)
+        binding.tileHeartsExercise.text = exerciseFor(Card.Suit.HEARTS)
+        binding.tileSpadesExercise.text = exerciseFor(Card.Suit.SPADES)
+        binding.tileDiamondsExercise.text = exerciseFor(Card.Suit.DIAMONDS)
+        val best = WorkoutStorage.getWorkouts(this, deckSize.cards).firstOrNull()
+        binding.deckSizeInfo.text = when (deckSize) {
+            DeckSize.FULL -> "52 cards, 364 reps"
+            DeckSize.HALF -> "26 random cards, about 182 reps"
+            DeckSize.QUARTER -> "13 random cards, about 91 reps"
+        }
+        if (best != null) {
+            binding.bestTimeText.text = "Your best ${deckSize.label.lowercase()}: ${formatTime(best.durationMillis)}"
+            binding.bestTimeText.visibility = View.VISIBLE
+        } else {
+            binding.bestTimeText.visibility = View.GONE
+        }
+    }
+
+    /** Tapping a suit tile on the home screen renames its exercise. */
+    private fun showExerciseDialog(suit: Card.Suit) {
+        val density = resources.displayMetrics.density
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            setText(exerciseFor(suit))
+            setSelection(text?.length ?: 0)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            isSingleLine = true
+            contentDescription = "${suitName(suit)} exercise"
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (24 * density).toInt()
+            setPadding(pad, (8 * density).toInt(), pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("${suitName(suit)} exercise")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val name = input.text?.toString()?.trim().orEmpty()
+                if (name.isNotEmpty()) {
+                    getSharedPreferences("GotchBible", Context.MODE_PRIVATE).edit()
+                        .putString(suit.name, name).apply()
+                    refreshHome()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+        input.requestFocus()
+    }
+
+    private fun suitName(suit: Card.Suit) = suit.name.lowercase().replaceFirstChar { it.uppercase() }
+
+    private fun exerciseFor(suit: Card.Suit): String {
+        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
+        val default = when (suit) {
+            Card.Suit.CLUBS -> "Push-up"
+            Card.Suit.HEARTS -> "Squat"
+            Card.Suit.SPADES -> "Sit-up"
+            Card.Suit.DIAMONDS -> "Burpee"
+        }
+        return prefs.getString(suit.name, default) ?: default
+    }
+
+    private fun formatTime(millis: Long): String =
+        String.format("%02d:%02d", (millis / 1000) / 60, (millis / 1000) % 60)
+
+    // The whole window (status bar area included) takes the suit's colour
+    // during a workout and fades between colours from card to card.
+    private var backgroundAnimator: ValueAnimator? = null
+    private var currentBackground = 0
+
+    private fun setScreenColor(color: Int, animate: Boolean) {
+        backgroundAnimator?.cancel()
+        if (!animate || currentBackground == 0 || currentBackground == color) {
+            currentBackground = color
+            binding.rootLayout.setBackgroundColor(color)
+            return
+        }
+        backgroundAnimator = ValueAnimator.ofArgb(currentBackground, color).apply {
+            duration = 250
+            addUpdateListener {
+                currentBackground = it.animatedValue as Int
+                binding.rootLayout.setBackgroundColor(currentBackground)
+            }
+            start()
+        }
+    }
+
+    private fun slate() = ContextCompat.getColor(this, R.color.dark_background)
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         applyWorkoutConstraints(newConfig)
@@ -118,13 +214,35 @@ class MainActivity : AppCompatActivity() {
             startNewDeck()
         }
 
+        binding.tileClubs.setOnClickListener { showExerciseDialog(Card.Suit.CLUBS) }
+        binding.tileHearts.setOnClickListener { showExerciseDialog(Card.Suit.HEARTS) }
+        binding.tileSpades.setOnClickListener { showExerciseDialog(Card.Suit.SPADES) }
+        binding.tileDiamonds.setOnClickListener { showExerciseDialog(Card.Suit.DIAMONDS) }
+
+        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
+        deckSize = DeckSize.of(prefs.getInt("deck_size", 52))
+        binding.deckSizeGroup.check(
+            when (deckSize) {
+                DeckSize.FULL -> R.id.deckFull
+                DeckSize.HALF -> R.id.deckHalf
+                DeckSize.QUARTER -> R.id.deckQuarter
+            }
+        )
+        binding.deckSizeGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            deckSize = when (id) {
+                R.id.deckHalf -> DeckSize.HALF
+                R.id.deckQuarter -> DeckSize.QUARTER
+                else -> DeckSize.FULL
+            }
+            prefs.edit().putInt("deck_size", deckSize.cards).apply()
+            refreshHome()
+        }
+
         binding.pastWorkoutsButton.setOnClickListener {
             startActivity(Intent(this, PastWorkoutsActivity::class.java))
         }
 
-        binding.settingsButton.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
 
         binding.pageCorner.setOnClickListener {
             startActivity(Intent(this, DonationActivity::class.java))
@@ -155,20 +273,20 @@ class MainActivity : AppCompatActivity() {
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         binding.menuLayout.visibility = View.VISIBLE
         binding.workoutLayout.visibility = View.GONE
-        binding.pageCorner.visibility = View.VISIBLE
+        setScreenColor(slate(), animate = false)
         workoutBackCallback.isEnabled = false
+        refreshHome()
     }
 
     private fun showWorkoutScreen() {
         binding.menuLayout.visibility = View.GONE
         binding.workoutLayout.visibility = View.VISIBLE
-        binding.pageCorner.visibility = View.GONE
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         workoutBackCallback.isEnabled = true
     }
 
     private fun startNewDeck() {
-        shuffledCards = deckManager.shuffle()
+        shuffledCards = deckManager.shuffle().take(deckSize.cards)
         currentCardIndex = 0
         highestCardReached = 0
         isWorkoutComplete = false
@@ -179,24 +297,21 @@ class MainActivity : AppCompatActivity() {
         cardsCompleted.clear()
 
         binding.timerText.text = "00:00.0"
-        binding.timerText.visibility = View.VISIBLE
-        binding.progressText.text = "0 / 52"
-        binding.progressText.visibility = View.VISIBLE
-        binding.summaryScrollView.visibility = View.GONE
+        binding.progressText.text = "Get ready"
+        binding.deckProgress.filled = 0
+        showPlayingViews()
         binding.instructionText.visibility = View.GONE
-        binding.exerciseText.visibility = View.GONE
-        binding.backButton.visibility = View.VISIBLE
-        binding.endButton.visibility = View.VISIBLE
+        binding.buttonLayout.visibility = View.INVISIBLE
 
         startCountdown()
     }
 
     private fun startCountdown() {
         isCountdownRunning = true
-        binding.cardDisplay.visibility = View.VISIBLE
-        binding.cardDisplay.setTextColor(Color.WHITE)
-        binding.cardDisplay.setBackgroundColor(Color.TRANSPARENT)
-        binding.cardDisplay.elevation = 0f
+        setScreenColor(slate(), animate = false)
+        binding.suitWatermark.visibility = View.GONE
+        binding.exerciseText.text = "Get ready"
+        binding.cardNameText.text = " "
 
         var count = 3
 
@@ -204,12 +319,12 @@ class MainActivity : AppCompatActivity() {
             if (count > 0) {
                 soundPlayer.playCountdown()
 
-                binding.cardDisplay.alpha = 0f
-                binding.cardDisplay.scaleX = 0.5f
-                binding.cardDisplay.scaleY = 0.5f
-                binding.cardDisplay.text = count.toString()
+                binding.repsText.alpha = 0f
+                binding.repsText.scaleX = 0.5f
+                binding.repsText.scaleY = 0.5f
+                binding.repsText.text = count.toString()
 
-                binding.cardDisplay.animate()
+                binding.repsText.animate()
                     .alpha(1f)
                     .scaleX(1f)
                     .scaleY(1f)
@@ -223,22 +338,33 @@ class MainActivity : AppCompatActivity() {
                     .start()
             } else {
                 isCountdownRunning = false
-                binding.cardDisplay.setBackgroundColor(Color.WHITE)
-                binding.cardDisplay.elevation = 8f * resources.displayMetrics.density
 
                 startTime = System.currentTimeMillis()
                 isTimerRunning = true
                 handler.post(timerRunnable)
 
-                binding.exerciseText.visibility = View.VISIBLE
                 binding.instructionText.visibility = View.VISIBLE
-                binding.instructionText.text = "Tap anywhere to see next card"
+                binding.buttonLayout.visibility = View.VISIBLE
+                binding.suitWatermark.visibility = View.VISIBLE
 
                 displayCurrentCard()
             }
         }
 
         showCount()
+    }
+
+    /** The views of a card in play (the summary hidden). */
+    private fun showPlayingViews() {
+        binding.summaryScrollView.visibility = View.GONE
+        binding.backToMenuButton.visibility = View.GONE
+        binding.cardDisplay.visibility = View.VISIBLE
+        binding.timerText.visibility = View.VISIBLE
+        binding.progressText.visibility = View.VISIBLE
+        binding.deckProgress.visibility = View.VISIBLE
+        binding.suitWatermark.visibility = View.VISIBLE
+        binding.instructionText.visibility = View.VISIBLE
+        binding.buttonLayout.visibility = View.VISIBLE
     }
 
     private fun showNextCard() {
@@ -270,11 +396,6 @@ class MainActivity : AppCompatActivity() {
             val minutes = (elapsedMillis / 1000) / 60
             val timeString = String.format("%02d:%02d", minutes, seconds)
 
-            val (clubsExercise, heartsExercise, spadesExercise, diamondsExercise) = showSummary(timeString)
-
-            soundPlayer.playCelebration()
-            showCelebration()
-
             val workout = WorkoutRecord(
                 timestamp = startTime,
                 durationMillis = elapsedMillis,
@@ -282,53 +403,76 @@ class MainActivity : AppCompatActivity() {
                 heartsReps = repCounts[Card.Suit.HEARTS] ?: 0,
                 spadesReps = repCounts[Card.Suit.SPADES] ?: 0,
                 diamondsReps = repCounts[Card.Suit.DIAMONDS] ?: 0,
-                clubsExercise = clubsExercise,
-                heartsExercise = heartsExercise,
-                spadesExercise = spadesExercise,
-                diamondsExercise = diamondsExercise
+                clubsExercise = exerciseFor(Card.Suit.CLUBS),
+                heartsExercise = exerciseFor(Card.Suit.HEARTS),
+                spadesExercise = exerciseFor(Card.Suit.SPADES),
+                diamondsExercise = exerciseFor(Card.Suit.DIAMONDS),
+                cardCount = shuffledCards.size
             )
             WorkoutStorage.saveWorkout(this, workout)
+            val rank = WorkoutStorage.getWorkouts(this, workout.cardCount)
+                .indexOfFirst { it.timestamp == workout.timestamp && it.durationMillis == workout.durationMillis }
+                .takeIf { it >= 0 }?.plus(1)
+            val title = when (DeckSize.of(shuffledCards.size)) {
+                DeckSize.FULL -> "That's the deck."
+                DeckSize.HALF -> "That's half the deck."
+                DeckSize.QUARTER -> "That's a quarter deck."
+            }
+            showSummary(title, timeString, completionLine(rank))
+
+            soundPlayer.playCelebration()
+            showCelebration()
         }
     }
 
-    /** Shows the end-of-deck summary and returns the four exercise names (clubs, hearts, spades, diamonds). */
-    private fun showSummary(timeString: String): List<String> {
+    /** "Fastest deck ever! 364 reps." or "2nd fastest. 364 reps." */
+    private fun completionLine(rank: Int?): String {
+        val reps = "${repCounts.values.sum()} reps."
+        return when (rank) {
+            1 -> "Your fastest yet! $reps"
+            null -> reps
+            else -> "${ordinal(rank)} fastest. $reps"
+        }
+    }
+
+    private fun ordinal(n: Int): String {
+        val suffix = if (n % 100 in 11..13) "th" else when (n % 10) {
+            1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th"
+        }
+        return "$n$suffix"
+    }
+
+    /** Shows the summary: a title, the time, one line under it and the reps per suit. */
+    private fun showSummary(title: String, timeString: String, message: String) {
+        setScreenColor(slate(), animate = true)
         binding.cardDisplay.visibility = View.GONE
-        binding.exerciseText.visibility = View.GONE
         binding.instructionText.visibility = View.GONE
         binding.timerText.visibility = View.GONE
         binding.progressText.visibility = View.GONE
+        binding.deckProgress.visibility = View.GONE
+        binding.suitWatermark.visibility = View.GONE
+        binding.buttonLayout.visibility = View.GONE
         binding.summaryScrollView.visibility = View.VISIBLE
-        binding.backButton.visibility = View.GONE
-        binding.endButton.visibility = View.GONE
+        binding.backToMenuButton.visibility = View.VISIBLE
 
-        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
-        val clubsExercise = prefs.getString("CLUBS", "Push-up") ?: "Push-up"
-        val heartsExercise = prefs.getString("HEARTS", "Squat") ?: "Squat"
-        val spadesExercise = prefs.getString("SPADES", "Sit-up") ?: "Sit-up"
-        val diamondsExercise = prefs.getString("DIAMONDS", "Burpee") ?: "Burpee"
+        binding.congratsTitle.text = title
+        binding.summaryTime.text = timeString
+        binding.completionMessage.text = message
 
-        binding.completionMessage.text = "You completed the deck in $timeString!"
-
-        binding.summaryClubsExercise.text = clubsExercise
-        binding.summaryClubsReps.text = "${repCounts[Card.Suit.CLUBS]} reps"
-
-        binding.summaryHeartsExercise.text = heartsExercise
-        binding.summaryHeartsReps.text = "${repCounts[Card.Suit.HEARTS]} reps"
-
-        binding.summarySpadesExercise.text = spadesExercise
-        binding.summarySpadesReps.text = "${repCounts[Card.Suit.SPADES]} reps"
-
-        binding.summaryDiamondsExercise.text = diamondsExercise
-        binding.summaryDiamondsReps.text = "${repCounts[Card.Suit.DIAMONDS]} reps"
-
-        return listOf(clubsExercise, heartsExercise, spadesExercise, diamondsExercise)
+        binding.summaryClubsExercise.text = exerciseFor(Card.Suit.CLUBS)
+        binding.summaryClubsReps.text = "${repCounts[Card.Suit.CLUBS] ?: 0}"
+        binding.summaryHeartsExercise.text = exerciseFor(Card.Suit.HEARTS)
+        binding.summaryHeartsReps.text = "${repCounts[Card.Suit.HEARTS] ?: 0}"
+        binding.summarySpadesExercise.text = exerciseFor(Card.Suit.SPADES)
+        binding.summarySpadesReps.text = "${repCounts[Card.Suit.SPADES] ?: 0}"
+        binding.summaryDiamondsExercise.text = exerciseFor(Card.Suit.DIAMONDS)
+        binding.summaryDiamondsReps.text = "${repCounts[Card.Suit.DIAMONDS] ?: 0}"
     }
 
     /**
      * Debug builds only: `am start ... --es demo <scene>` opens on a screen with
      * a fixed deck and time, for the store screenshot workflows (scenes in
-     * .github/app.env): menu, card, complete, history, settings.
+     * .github/app.env): menu, card, complete, history.
      */
     private fun showDemo(scene: String) {
         val deck = deckManager.getDeck().shuffled(java.util.Random(52))
@@ -339,17 +483,7 @@ class MainActivity : AppCompatActivity() {
                 highestCardReached = 17
                 isWorkoutComplete = false
                 showWorkoutScreen()
-                binding.summaryScrollView.visibility = View.GONE
-                binding.cardDisplay.visibility = View.VISIBLE
-                binding.cardDisplay.setBackgroundColor(Color.WHITE)
-                binding.cardDisplay.elevation = 8f * resources.displayMetrics.density
-                binding.timerText.visibility = View.VISIBLE
-                binding.progressText.visibility = View.VISIBLE
-                binding.exerciseText.visibility = View.VISIBLE
-                binding.instructionText.visibility = View.VISIBLE
-                binding.instructionText.text = "Tap anywhere to see next card"
-                binding.backButton.visibility = View.VISIBLE
-                binding.endButton.visibility = View.VISIBLE
+                showPlayingViews()
                 displayCurrentCard()
                 binding.timerText.text = "07:42.3"
             }
@@ -358,7 +492,7 @@ class MainActivity : AppCompatActivity() {
                 Card.Suit.values().forEach { repCounts[it] = 91 }
                 isWorkoutComplete = true
                 showWorkoutScreen()
-                showSummary("21:37")
+                showSummary("That's the deck.", "21:37", completionLine(2))
                 showCelebration()
             }
             "history" -> {
@@ -378,7 +512,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 startActivity(Intent(this, PastWorkoutsActivity::class.java))
             }
-            "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
         }
     }
 
@@ -388,7 +521,7 @@ class MainActivity : AppCompatActivity() {
             maxSpeed = 30f,
             damping = 0.9f,
             spread = 360,
-            colors = listOf(0xfce18a, 0xff726d, 0xf4306d, 0xb48def),
+            colors = listOf(0xffffff, 0xd9574f, 0x5f9a73, 0xd98247, 0x7f9cc6),
             emitter = Emitter(duration = 3, TimeUnit.SECONDS).max(300),
             position = Position.Relative(0.5, 0.3)
         )
@@ -398,45 +531,52 @@ class MainActivity : AppCompatActivity() {
     private fun displayCurrentCard() {
         val card = shuffledCards[currentCardIndex]
 
-        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
-        val exerciseName = when (card.suit) {
-            Card.Suit.CLUBS -> prefs.getString("CLUBS", "Push-up") ?: "Push-up"
-            Card.Suit.HEARTS -> prefs.getString("HEARTS", "Squat") ?: "Squat"
-            Card.Suit.SPADES -> prefs.getString("SPADES", "Sit-up") ?: "Sit-up"
-            Card.Suit.DIAMONDS -> prefs.getString("DIAMONDS", "Burpee") ?: "Burpee"
-        }
+        setScreenColor(ContextCompat.getColor(this, suitColor(card.suit)), animate = true)
+        binding.suitWatermark.setImageResource(suitIcon(card.suit))
 
-        binding.exerciseText.text = "$exerciseName x ${card.rank.value}"
-
-        binding.cardDisplay.alpha = 0f
-        binding.cardDisplay.scaleX = 0.8f
-        binding.cardDisplay.scaleY = 0.8f
-
-        val cardText = card.toString()
-        val spannableString = SpannableString(cardText)
-        val rankLength = card.rank.display.length
-        spannableString.setSpan(
-            RelativeSizeSpan(0.85f),
-            rankLength,
-            cardText.length,
-            SpannableString.SPAN_EXCLUSIVE_EXCLUSIVE
-        )
-        binding.cardDisplay.text = spannableString
-
-        val textColor = when (card.suit.color) {
-            Card.CardColor.RED -> Color.RED
-            Card.CardColor.BLACK -> Color.BLACK
-        }
-        binding.cardDisplay.setTextColor(textColor)
+        binding.repsText.text = card.rank.value.toString()
+        binding.exerciseText.text = exerciseFor(card.suit)
+        binding.cardNameText.text = cardName(card)
+        binding.cardDisplay.contentDescription =
+            "${card.rank.value} ${exerciseFor(card.suit)}, ${cardName(card)}"
 
         binding.progressText.text = "Card ${currentCardIndex + 1} of ${shuffledCards.size}"
+        binding.deckProgress.total = shuffledCards.size
+        binding.deckProgress.filled = currentCardIndex + 1
 
+        binding.cardDisplay.alpha = 0f
+        binding.cardDisplay.translationY = 24f * resources.displayMetrics.density
         binding.cardDisplay.animate()
             .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
+            .translationY(0f)
             .setDuration(200)
             .start()
+    }
+
+    private fun suitColor(suit: Card.Suit) = when (suit) {
+        Card.Suit.CLUBS -> R.color.suit_clubs
+        Card.Suit.HEARTS -> R.color.suit_hearts
+        Card.Suit.SPADES -> R.color.suit_spades
+        Card.Suit.DIAMONDS -> R.color.suit_diamonds
+    }
+
+    private fun suitIcon(suit: Card.Suit) = when (suit) {
+        Card.Suit.CLUBS -> R.drawable.ic_suit_clubs
+        Card.Suit.HEARTS -> R.drawable.ic_suit_hearts
+        Card.Suit.SPADES -> R.drawable.ic_suit_spades
+        Card.Suit.DIAMONDS -> R.drawable.ic_suit_diamonds
+    }
+
+    /** "Queen of hearts", "7 of clubs" */
+    private fun cardName(card: Card): String {
+        val rank = when (card.rank) {
+            Card.Rank.ACE -> "Ace"
+            Card.Rank.JACK -> "Jack"
+            Card.Rank.QUEEN -> "Queen"
+            Card.Rank.KING -> "King"
+            else -> card.rank.display
+        }
+        return "$rank of ${card.suit.name.lowercase()}"
     }
 
     private fun showPreviousCard() {
@@ -477,35 +617,7 @@ class MainActivity : AppCompatActivity() {
         val minutes = (elapsedMillis / 1000) / 60
         val timeString = String.format("%02d:%02d", minutes, seconds)
 
-        binding.cardDisplay.visibility = View.GONE
-        binding.exerciseText.visibility = View.GONE
-        binding.instructionText.visibility = View.GONE
-        binding.timerText.visibility = View.GONE
-        binding.progressText.visibility = View.GONE
-        binding.summaryScrollView.visibility = View.VISIBLE
-        binding.backButton.visibility = View.GONE
-        binding.endButton.visibility = View.GONE
-
-        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
-        val clubsExercise = prefs.getString("CLUBS", "Push-up") ?: "Push-up"
-        val heartsExercise = prefs.getString("HEARTS", "Squat") ?: "Squat"
-        val spadesExercise = prefs.getString("SPADES", "Sit-up") ?: "Sit-up"
-        val diamondsExercise = prefs.getString("DIAMONDS", "Burpee") ?: "Burpee"
-
-        binding.congratsTitle.text = "Workout Ended"
-        binding.completionMessage.text = "Time: $timeString • Cards: ${cardsCompleted.size}/${shuffledCards.size}"
-
-        binding.summaryClubsExercise.text = clubsExercise
-        binding.summaryClubsReps.text = "${repCounts[Card.Suit.CLUBS]} reps"
-
-        binding.summaryHeartsExercise.text = heartsExercise
-        binding.summaryHeartsReps.text = "${repCounts[Card.Suit.HEARTS]} reps"
-
-        binding.summarySpadesExercise.text = spadesExercise
-        binding.summarySpadesReps.text = "${repCounts[Card.Suit.SPADES]} reps"
-
-        binding.summaryDiamondsExercise.text = diamondsExercise
-        binding.summaryDiamondsReps.text = "${repCounts[Card.Suit.DIAMONDS]} reps"
+        showSummary("Workout ended", timeString, "Cards: ${cardsCompleted.size}/${shuffledCards.size}")
     }
 
     private fun showBackToMenuDialog() {

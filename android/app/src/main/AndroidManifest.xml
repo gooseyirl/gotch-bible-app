@@ -25,10 +25,6 @@
             android:name=".PastWorkoutsActivity"
             android:exported="false" />
         <activity
-            android:name=".SettingsActivity"
-            android:exported="false"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".WorkoutDetailActivity"
             android:exported="false" />
         <activity

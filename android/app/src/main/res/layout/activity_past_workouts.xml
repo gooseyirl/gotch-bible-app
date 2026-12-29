@@ -3,17 +3,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/background_gradient">
+    android:background="@color/dark_background">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Past Workouts"
-        android:textSize="28sp"
-        android:textStyle="bold"
+        android:accessibilityHeading="true"
+        android:fontFamily="@font/bricolage_extrabold"
+        android:text="Fastest decks"
+        android:textSize="32sp"
         android:textColor="@color/text_primary"
-        android:padding="16dp"
-        android:gravity="center" />
+        android:paddingStart="24dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="24dp"
+        android:paddingBottom="12dp" />
 
     <TextView
         android:id="@+id/emptyText"
@@ -21,15 +24,19 @@
         android:layout_height="wrap_content"
         android:text="No workouts yet. Complete a deck to see your times here!"
         android:textSize="16sp"
-        android:textColor="@color/text_primary"
-        android:padding="16dp"
-        android:gravity="center"
+        android:lineSpacingMultiplier="1.3"
+        android:paddingStart="24dp"
+        android:paddingEnd="24dp"
+        android:textColor="@color/text_secondary"
         android:visibility="gone" />
 
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/workoutsRecyclerView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:padding="8dp" />
+        android:clipToPadding="false"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp" />
 
 </LinearLayout>
