@@ -21,9 +21,19 @@ class WorkoutRecordTest {
             clubsExercise = "Push-up",
             heartsExercise = "Squat",
             spadesExercise = "Sit-up",
-            diamondsExercise = "Burpee"
+            diamondsExercise = "Burpee",
+            cardCount = 26
         )
 
         assertEquals(record, WorkoutRecord.fromJson(record.toJson()))
+    }
+
+    @Test
+    fun json_savedBeforeDeckSizes_isAFullDeck() {
+        val old = """{"timestamp":1,"durationMillis":2,"clubsReps":91,"heartsReps":91,""" +
+            """"spadesReps":91,"diamondsReps":91,"clubsExercise":"Push-up","heartsExercise":"Squat",""" +
+            """"spadesExercise":"Sit-up","diamondsExercise":"Burpee"}"""
+
+        assertEquals(52, WorkoutRecord.fromJson(old).cardCount)
     }
 }

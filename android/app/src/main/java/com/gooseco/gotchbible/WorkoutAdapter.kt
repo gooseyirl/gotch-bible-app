@@ -28,14 +28,17 @@ class WorkoutAdapter(
     override fun onBindViewHolder(holder: WorkoutViewHolder, position: Int) {
         val workout = workouts[position]
 
-        holder.rankText.text = (position + 1).toString()
+        // Rank within the workout's deck size (the list is grouped by size, fastest first)
+        val rank = (0..position).count { workouts[it].cardCount == workout.cardCount }
+        holder.rankText.text = rank.toString()
 
         val minutes = (workout.durationMillis / 1000) / 60
         val seconds = (workout.durationMillis / 1000) % 60
         holder.timeText.text = String.format("%02d:%02d", minutes, seconds)
 
         val dateFormat = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
-        holder.dateText.text = dateFormat.format(Date(workout.timestamp))
+        holder.dateText.text =
+            "${DeckSize.of(workout.cardCount).label} · ${dateFormat.format(Date(workout.timestamp))}"
 
         holder.itemView.setOnClickListener {
             onWorkoutClick(workout)

@@ -38,6 +38,7 @@ class PastWorkoutsActivity : AppCompatActivity() {
 
     private fun loadWorkouts() {
         val workouts = WorkoutStorage.getWorkouts(this)
+            .sortedWith(compareByDescending<WorkoutRecord> { it.cardCount }.thenBy { it.durationMillis })
 
         if (workouts.isEmpty()) {
             binding.emptyText.visibility = View.VISIBLE

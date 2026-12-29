@@ -15,8 +15,9 @@ object WorkoutStorage {
         // Add new workout
         workouts.add(workout)
 
-        // Sort by duration (fastest first) and keep only top 10
-        val topWorkouts = workouts.sortedBy { it.durationMillis }.take(MAX_WORKOUTS)
+        // Keep the 10 fastest of each deck size (full, half, quarter)
+        val topWorkouts = workouts.groupBy { it.cardCount }.values
+            .flatMap { group -> group.sortedBy { it.durationMillis }.take(MAX_WORKOUTS) }
 
         // Save to preferences
         val jsonArray = JSONArray()
@@ -24,6 +25,10 @@ object WorkoutStorage {
 
         prefs.edit().putString(WORKOUTS_KEY, jsonArray.toString()).apply()
     }
+
+    /** Workouts of one deck size, fastest first. */
+    fun getWorkouts(context: Context, cardCount: Int): List<WorkoutRecord> =
+        getWorkouts(context).filter { it.cardCount == cardCount }.sortedBy { it.durationMillis }
 
     fun getWorkouts(context: Context): List<WorkoutRecord> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -12,7 +12,9 @@ data class WorkoutRecord(
     val clubsExercise: String,
     val heartsExercise: String,
     val spadesExercise: String,
-    val diamondsExercise: String
+    val diamondsExercise: String,
+    /** 52, 26 or 13 (see DeckSize). Records saved before deck sizes existed are full decks. */
+    val cardCount: Int = 52
 ) {
     fun toJson(): String {
         val json = JSONObject()
@@ -26,6 +28,7 @@ data class WorkoutRecord(
         json.put("heartsExercise", heartsExercise)
         json.put("spadesExercise", spadesExercise)
         json.put("diamondsExercise", diamondsExercise)
+        json.put("cardCount", cardCount)
         return json.toString()
     }
 
@@ -42,7 +45,8 @@ data class WorkoutRecord(
                 clubsExercise = json.getString("clubsExercise"),
                 heartsExercise = json.getString("heartsExercise"),
                 spadesExercise = json.getString("spadesExercise"),
-                diamondsExercise = json.getString("diamondsExercise")
+                diamondsExercise = json.getString("diamondsExercise"),
+                cardCount = json.optInt("cardCount", 52)
             )
         }
     }

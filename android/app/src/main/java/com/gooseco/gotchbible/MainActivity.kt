@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var soundPlayer: SoundPlayer
 
     private var shuffledCards: List<Card> = emptyList()
+    private var deckSize = DeckSize.FULL
     private var currentCardIndex = 0
     private var highestCardReached = 0
     private var startTime: Long = 0
@@ -111,14 +112,52 @@ class MainActivity : AppCompatActivity() {
         binding.tileHeartsExercise.text = exerciseFor(Card.Suit.HEARTS)
         binding.tileSpadesExercise.text = exerciseFor(Card.Suit.SPADES)
         binding.tileDiamondsExercise.text = exerciseFor(Card.Suit.DIAMONDS)
-        val best = WorkoutStorage.getWorkouts(this).minByOrNull { it.durationMillis }
+        val best = WorkoutStorage.getWorkouts(this, deckSize.cards).firstOrNull()
+        binding.deckSizeInfo.text = when (deckSize) {
+            DeckSize.FULL -> "52 cards, 364 reps"
+            DeckSize.HALF -> "26 random cards, about 182 reps"
+            DeckSize.QUARTER -> "13 random cards, about 91 reps"
+        }
         if (best != null) {
-            binding.bestTimeText.text = "Your best: ${formatTime(best.durationMillis)}"
+            binding.bestTimeText.text = "Your best ${deckSize.label.lowercase()}: ${formatTime(best.durationMillis)}"
             binding.bestTimeText.visibility = View.VISIBLE
         } else {
             binding.bestTimeText.visibility = View.GONE
         }
     }
+
+    /** Tapping a suit tile on the home screen renames its exercise. */
+    private fun showExerciseDialog(suit: Card.Suit) {
+        val density = resources.displayMetrics.density
+        val input = com.google.android.material.textfield.TextInputEditText(this).apply {
+            setText(exerciseFor(suit))
+            setSelection(text?.length ?: 0)
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            isSingleLine = true
+            contentDescription = "${suitName(suit)} exercise"
+        }
+        val box = android.widget.FrameLayout(this).apply {
+            val pad = (24 * density).toInt()
+            setPadding(pad, (8 * density).toInt(), pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("${suitName(suit)} exercise")
+            .setView(box)
+            .setPositiveButton("Save") { _, _ ->
+                val name = input.text?.toString()?.trim().orEmpty()
+                if (name.isNotEmpty()) {
+                    getSharedPreferences("GotchBible", Context.MODE_PRIVATE).edit()
+                        .putString(suit.name, name).apply()
+                    refreshHome()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+        input.requestFocus()
+    }
+
+    private fun suitName(suit: Card.Suit) = suit.name.lowercase().replaceFirstChar { it.uppercase() }
 
     private fun exerciseFor(suit: Card.Suit): String {
         val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
@@ -175,6 +214,31 @@ class MainActivity : AppCompatActivity() {
             startNewDeck()
         }
 
+        binding.tileClubs.setOnClickListener { showExerciseDialog(Card.Suit.CLUBS) }
+        binding.tileHearts.setOnClickListener { showExerciseDialog(Card.Suit.HEARTS) }
+        binding.tileSpades.setOnClickListener { showExerciseDialog(Card.Suit.SPADES) }
+        binding.tileDiamonds.setOnClickListener { showExerciseDialog(Card.Suit.DIAMONDS) }
+
+        val prefs = getSharedPreferences("GotchBible", Context.MODE_PRIVATE)
+        deckSize = DeckSize.of(prefs.getInt("deck_size", 52))
+        binding.deckSizeGroup.check(
+            when (deckSize) {
+                DeckSize.FULL -> R.id.deckFull
+                DeckSize.HALF -> R.id.deckHalf
+                DeckSize.QUARTER -> R.id.deckQuarter
+            }
+        )
+        binding.deckSizeGroup.addOnButtonCheckedListener { _, id, checked ->
+            if (!checked) return@addOnButtonCheckedListener
+            deckSize = when (id) {
+                R.id.deckHalf -> DeckSize.HALF
+                R.id.deckQuarter -> DeckSize.QUARTER
+                else -> DeckSize.FULL
+            }
+            prefs.edit().putInt("deck_size", deckSize.cards).apply()
+            refreshHome()
+        }
+
         binding.pastWorkoutsButton.setOnClickListener {
             startActivity(Intent(this, PastWorkoutsActivity::class.java))
         }
@@ -225,7 +289,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startNewDeck() {
-        shuffledCards = deckManager.shuffle()
+        shuffledCards = deckManager.shuffle().take(deckSize.cards)
         currentCardIndex = 0
         highestCardReached = 0
         isWorkoutComplete = false
@@ -345,14 +409,19 @@ class MainActivity : AppCompatActivity() {
                 clubsExercise = exerciseFor(Card.Suit.CLUBS),
                 heartsExercise = exerciseFor(Card.Suit.HEARTS),
                 spadesExercise = exerciseFor(Card.Suit.SPADES),
-                diamondsExercise = exerciseFor(Card.Suit.DIAMONDS)
+                diamondsExercise = exerciseFor(Card.Suit.DIAMONDS),
+                cardCount = shuffledCards.size
             )
             WorkoutStorage.saveWorkout(this, workout)
-            val rank = WorkoutStorage.getWorkouts(this)
-                .sortedBy { it.durationMillis }
+            val rank = WorkoutStorage.getWorkouts(this, workout.cardCount)
                 .indexOfFirst { it.timestamp == workout.timestamp && it.durationMillis == workout.durationMillis }
                 .takeIf { it >= 0 }?.plus(1)
-            showSummary("That's the deck.", timeString, completionLine(rank))
+            val title = when (DeckSize.of(shuffledCards.size)) {
+                DeckSize.FULL -> "That's the deck."
+                DeckSize.HALF -> "That's half the deck."
+                DeckSize.QUARTER -> "That's a quarter deck."
+            }
+            showSummary(title, timeString, completionLine(rank))
 
             soundPlayer.playCelebration()
             showCelebration()
@@ -363,7 +432,7 @@ class MainActivity : AppCompatActivity() {
     private fun completionLine(rank: Int?): String {
         val reps = "${repCounts.values.sum()} reps."
         return when (rank) {
-            1 -> "Your fastest deck ever! $reps"
+            1 -> "Your fastest yet! $reps"
             null -> reps
             else -> "${ordinal(rank)} fastest. $reps"
         }
