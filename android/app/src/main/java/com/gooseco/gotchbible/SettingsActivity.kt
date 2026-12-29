@@ -2,10 +2,9 @@ package com.gooseco.gotchbible
 
 import android.content.Context
 import android.content.res.ColorStateList
-import android.graphics.Color
+import androidx.core.content.ContextCompat
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -19,7 +18,7 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -47,7 +46,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun applyInputBackgrounds() {
-        val backgroundColor = ColorStateList.valueOf(Color.parseColor("#363738"))
+        val backgroundColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.surface))
         binding.clubsInputLayout.setBoxBackgroundColorStateList(backgroundColor)
         binding.heartsInputLayout.setBoxBackgroundColorStateList(backgroundColor)
         binding.spadesInputLayout.setBoxBackgroundColorStateList(backgroundColor)

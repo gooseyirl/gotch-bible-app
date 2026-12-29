@@ -103,7 +103,7 @@ Version name and code are automatically derived:
 - No orientation lock. `MainActivity` handles rotation itself (`configChanges` in `AndroidManifest.xml`) so a workout survives it, and applies `res/layout/workout_constraints_land.xml` with a `ConstraintSet` in landscape
 - During a workout, Back shows the "Back to Menu" confirmation (predictive back is enabled)
 - ViewBinding enabled (`app/build.gradle.kts:53`)
-- Material Design Components with custom theme (orange accent)
+- "Big and bold" design (Paul's pick, 2026-12-29): dark slate screens (`dark_background` #1D2733), white buttons, Bricolage Grotesque headings and Atkinson Hyperlegible body text (`res/font`, see `android/fonts/README.md`). During a workout the whole window takes the suit's colour (`suit_*` in `colors.xml`, all WCAG AA with white text) with a giant rep number, the exercise, the card name and a 52-dot `DeckProgressView`. Suits are vector drawables (`ic_suit_*`), not text glyphs, so they never render as emoji
 
 ## Dependencies
 

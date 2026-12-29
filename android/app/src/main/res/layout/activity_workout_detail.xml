@@ -14,20 +14,19 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Workout Details"
+            android:text="Workout details"
             android:textSize="28sp"
-            android:textStyle="bold"
+            android:fontFamily="@font/bricolage_extrabold"
             android:textColor="@color/text_primary"
-            android:gravity="center"
             android:layout_marginBottom="24dp" />
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="16dp"
-            app:cardElevation="4dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#2A2A2A">
+            app:cardElevation="0dp"
+            app:cardCornerRadius="18dp"
+            app:cardBackgroundColor="@color/surface">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -60,9 +59,9 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Exercise Summary"
+            android:text="Exercises"
             android:textSize="20sp"
-            android:textStyle="bold"
+            android:fontFamily="@font/bricolage_extrabold"
             android:textColor="@color/text_primary"
             android:layout_marginBottom="12dp" />
 
@@ -70,9 +69,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#2A2A2A">
+            app:cardElevation="0dp"
+            app:cardCornerRadius="18dp"
+            app:cardBackgroundColor="@color/suit_clubs">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -80,14 +79,15 @@
                 android:orientation="horizontal"
                 android:padding="16dp">
 
-                <TextView
+                <ImageView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="32dp"
                     android:layout_weight="1"
-                    android:text="♣"
-                    android:textSize="32sp"
-                    android:textColor="@color/text_primary"
-                    android:gravity="center" />
+                    android:layout_gravity="center_vertical"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_suit_clubs"
+                    app:tint="@color/white"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -110,7 +110,7 @@
                         android:layout_height="wrap_content"
                         android:text="85 reps"
                         android:textSize="16sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/white" />
 
                 </LinearLayout>
 
@@ -122,9 +122,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#2A2A2A">
+            app:cardElevation="0dp"
+            app:cardCornerRadius="18dp"
+            app:cardBackgroundColor="@color/suit_hearts">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -132,14 +132,15 @@
                 android:orientation="horizontal"
                 android:padding="16dp">
 
-                <TextView
+                <ImageView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="32dp"
                     android:layout_weight="1"
-                    android:text="♥"
-                    android:textSize="32sp"
-                    android:textColor="#FF0000"
-                    android:gravity="center" />
+                    android:layout_gravity="center_vertical"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_suit_hearts"
+                    app:tint="@color/white"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -162,7 +163,7 @@
                         android:layout_height="wrap_content"
                         android:text="85 reps"
                         android:textSize="16sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/white" />
 
                 </LinearLayout>
 
@@ -174,9 +175,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#2A2A2A">
+            app:cardElevation="0dp"
+            app:cardCornerRadius="18dp"
+            app:cardBackgroundColor="@color/suit_spades">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -184,14 +185,15 @@
                 android:orientation="horizontal"
                 android:padding="16dp">
 
-                <TextView
+                <ImageView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="32dp"
                     android:layout_weight="1"
-                    android:text="♠"
-                    android:textSize="32sp"
-                    android:textColor="@color/text_primary"
-                    android:gravity="center" />
+                    android:layout_gravity="center_vertical"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_suit_spades"
+                    app:tint="@color/white"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -214,7 +216,7 @@
                         android:layout_height="wrap_content"
                         android:text="85 reps"
                         android:textSize="16sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/white" />
 
                 </LinearLayout>
 
@@ -226,9 +228,9 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="12dp"
-            app:cardElevation="2dp"
-            app:cardCornerRadius="8dp"
-            app:cardBackgroundColor="#2A2A2A">
+            app:cardElevation="0dp"
+            app:cardCornerRadius="18dp"
+            app:cardBackgroundColor="@color/suit_diamonds">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -236,14 +238,15 @@
                 android:orientation="horizontal"
                 android:padding="16dp">
 
-                <TextView
+                <ImageView
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="32dp"
                     android:layout_weight="1"
-                    android:text="♦"
-                    android:textSize="32sp"
-                    android:textColor="#FF0000"
-                    android:gravity="center" />
+                    android:layout_gravity="center_vertical"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_suit_diamonds"
+                    app:tint="@color/white"
+                    android:importantForAccessibility="no" />
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -266,7 +269,7 @@
                         android:layout_height="wrap_content"
                         android:text="85 reps"
                         android:textSize="16sp"
-                        android:textColor="@color/text_secondary" />
+                        android:textColor="@color/white" />
 
                 </LinearLayout>
 

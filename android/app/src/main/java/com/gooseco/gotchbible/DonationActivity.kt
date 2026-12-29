@@ -3,7 +3,6 @@ package com.gooseco.gotchbible
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
@@ -20,7 +19,7 @@ class DonationActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableDarkEdgeToEdge()
         binding = ActivityDonationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -48,14 +47,14 @@ class DonationActivity : AppCompatActivity() {
         if (isPayPal) {
             binding.qrCodeImage.setImageResource(R.drawable.pp_qr_code)
             binding.paymentLinkButton.text = "PayPal Link"
-            binding.revolutLabel.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.revolutLabel.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             binding.revolutLabel.setTypeface(null, android.graphics.Typeface.NORMAL)
             binding.paypalLabel.setTextColor(ContextCompat.getColor(this, R.color.orange_accent))
             binding.paypalLabel.setTypeface(null, android.graphics.Typeface.BOLD)
         } else {
             binding.qrCodeImage.setImageResource(R.drawable.revolut_qr_code)
             binding.paymentLinkButton.text = "Revolut Link"
-            binding.paypalLabel.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            binding.paypalLabel.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             binding.paypalLabel.setTypeface(null, android.graphics.Typeface.NORMAL)
             binding.revolutLabel.setTextColor(ContextCompat.getColor(this, R.color.orange_accent))
             binding.revolutLabel.setTypeface(null, android.graphics.Typeface.BOLD)

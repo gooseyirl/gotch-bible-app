@@ -1,26 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Theme colors matching screenshot -->
-    <color name="dark_background">#1E1E1E</color>
-    <color name="orange_accent">#F4A261</color>
-    <color name="orange_accent_dark">#E89350</color>
-    <color name="input_background">#797979</color>
+    <!-- "Big and bold" design (2026-12-29). Dark slate screens; during a
+         workout the whole screen takes the colour of the card's suit. Every
+         colour here passes WCAG AA with white text. -->
+    <color name="dark_background">#FF1D2733</color>
+    <color name="surface">#FF26323F</color>
+    <color name="surface_high">#FF33414F</color>
     <color name="white">#FFFFFFFF</color>
     <color name="black">#FF000000</color>
     <color name="text_primary">#FFFFFFFF</color>
-    <color name="text_secondary">#B0B0B0</color>
-    <color name="input_box_background">#363738</color>
+    <color name="text_secondary">#FFB9C4D0</color>
+    <color name="on_white">#FF1D2733</color>
 
-    <!-- Card colors -->
-    <color name="card_red">#FFD32F2F</color>
-    <color name="card_black">#FF212121</color>
+    <!-- One colour per suit -->
+    <color name="suit_spades">#FF2C3E57</color>
+    <color name="suit_hearts">#FFB8342F</color>
+    <color name="suit_clubs">#FF3D6B4F</color>
+    <color name="suit_diamonds">#FFAD5A22</color>
+
+    <!-- Used by the donation screen links and the past workouts rank -->
+    <color name="orange_accent">#FFFFFFFF</color>
+    <color name="input_box_background">#FF26323F</color>
+
+    <!-- Card colours (CardAdapter) -->
+    <color name="card_red">#FFB8342F</color>
+    <color name="card_black">#FF1D2733</color>
     <color name="card_background">#FFFFFFFF</color>
-    <color name="background">#1E1E1E</color>
-
-    <!-- Legacy colors for compatibility -->
-    <color name="purple_200">#FFBB86FC</color>
-    <color name="purple_500">#F4A261</color>
-    <color name="purple_700">#E89350</color>
-    <color name="teal_200">#F4A261</color>
-    <color name="teal_700">#E89350</color>
+    <color name="background">#FF1D2733</color>
 </resources>
