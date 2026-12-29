@@ -31,6 +31,7 @@ class MainActivity : AppCompatActivity() {
 
     private val deckManager = DeckManager()
     private lateinit var soundPlayer: SoundPlayer
+    private lateinit var billingManager: BillingManager
 
     private var shuffledCards: List<Card> = emptyList()
     private var deckSize = DeckSize.FULL
@@ -95,6 +96,9 @@ class MainActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, workoutBackCallback)
 
         soundPlayer = SoundPlayer(this)
+        billingManager = BillingManager(this) { showSupportState() }
+        billingManager.connect()
+        showSupportState()
         setupClickListeners()
 
         val debuggable = (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -104,6 +108,13 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (binding.menuLayout.visibility == View.VISIBLE) refreshHome()
+    }
+
+    /** Home screen: the support button, or a supporter star once they have supported. */
+    private fun showSupportState() {
+        val donated = BillingManager.isDonated(this)
+        binding.supportButton.visibility = if (donated) View.GONE else View.VISIBLE
+        binding.supporterBadge.visibility = if (donated) View.VISIBLE else View.GONE
     }
 
     /** Home screen: the exercise on each suit tile and the best time so far. */
@@ -244,9 +255,7 @@ class MainActivity : AppCompatActivity() {
         }
 
 
-        binding.pageCorner.setOnClickListener {
-            startActivity(Intent(this, DonationActivity::class.java))
-        }
+        binding.supportButton.setOnClickListener { billingManager.launchPurchaseFlow() }
 
         binding.workoutLayout.setOnClickListener {
             if (!isCountdownRunning && !isWorkoutComplete && currentCardIndex < shuffledCards.size) {
@@ -648,5 +657,6 @@ class MainActivity : AppCompatActivity() {
         isTimerRunning = false
         handler.removeCallbacks(timerRunnable)
         soundPlayer.release()
+        billingManager.disconnect()
     }
 }
