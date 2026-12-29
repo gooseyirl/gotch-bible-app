@@ -135,5 +135,5 @@ All data stored locally via SharedPreferences:
 
 - Output files are named `gotch-bible-{versionName}-{buildType}.apk` / `.aab` via `base.archivesName` in `app/build.gradle.kts`
 - ProGuard enabled for release builds with resource shrinking
-- No network permissions or external API calls
+- No network permissions or external API calls; the only outside service is Google Play Billing for the optional one-time "Support the developer" purchase (`BillingManager`, product `support_developer`, same as Max Out and My Lift Squad; it unlocks nothing, the home screen then shows a "Supporter" star)
 - No analytics or tracking (privacy-focused)
