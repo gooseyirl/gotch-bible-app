@@ -91,7 +91,6 @@ Version name and code are automatically derived:
 
 **Activities:**
 - `MainActivity` - Home screen and workout interface
-- `SettingsActivity` - Exercise customization per suit
 - `PastWorkoutsActivity` - Leaderboard showing top 10 workouts
 - `WorkoutDetailActivity` - Detailed view of individual workout
 
@@ -103,7 +102,7 @@ Version name and code are automatically derived:
 - No orientation lock. `MainActivity` handles rotation itself (`configChanges` in `AndroidManifest.xml`) so a workout survives it, and applies `res/layout/workout_constraints_land.xml` with a `ConstraintSet` in landscape
 - During a workout, Back shows the "Back to Menu" confirmation (predictive back is enabled)
 - ViewBinding enabled (`app/build.gradle.kts:53`)
-- "Big and bold" design (Paul's pick, 2026-12-29): dark slate screens (`dark_background` #1D2733), white buttons, Bricolage Grotesque headings and Atkinson Hyperlegible body text (`res/font`, see `android/fonts/README.md`). During a workout the whole window takes the suit's colour (`suit_*` in `colors.xml`, all WCAG AA with white text) with a giant rep number, the exercise, the card name and a one-dot-per-card `DeckProgressView`. Home: tap a suit tile to rename its exercise; pick a full, half or quarter deck (`DeckSize`, a random 52/26/13 cards, pref `deck_size`). History keeps the 10 fastest of each size (`WorkoutRecord.cardCount`, missing = 52). Suits are vector drawables (`ic_suit_*`), not text glyphs, so they never render as emoji
+- "Big and bold" design (Paul's pick, 2026-12-29): dark slate screens (`dark_background` #1D2733), white buttons, Bricolage Grotesque headings and Atkinson Hyperlegible body text (`res/font`, see `android/fonts/README.md`). During a workout the whole window takes the suit's colour (`suit_*` in `colors.xml`, all WCAG AA with white text) with a giant rep number, the exercise, the card name and a one-dot-per-card `DeckProgressView`. Home: tap a suit tile to rename its exercise (this replaced the Settings screen, 2026-12-29); pick a full, half or quarter deck (`DeckSize`, a random 52/26/13 cards, pref `deck_size`). History keeps the 10 fastest of each size (`WorkoutRecord.cardCount`, missing = 52). Suits are vector drawables (`ic_suit_*`), not text glyphs, so they never render as emoji
 
 ## Dependencies
 

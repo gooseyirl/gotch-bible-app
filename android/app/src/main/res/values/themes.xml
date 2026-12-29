@@ -36,7 +36,7 @@
         <item name="cornerRadius">20dp</item>
     </style>
 
-    <!-- Quiet text link, e.g. History and Settings on the home screen -->
+    <!-- Quiet text link, e.g. History on the home screen -->
     <style name="Widget.App.Button.Link" parent="Widget.Material3.Button.TextButton">
         <item name="android:textColor">@color/text_secondary</item>
         <item name="android:textAllCaps">false</item>

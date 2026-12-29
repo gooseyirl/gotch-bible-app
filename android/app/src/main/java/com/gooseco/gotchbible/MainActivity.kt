@@ -243,9 +243,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, PastWorkoutsActivity::class.java))
         }
 
-        binding.settingsButton.setOnClickListener {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        }
 
         binding.pageCorner.setOnClickListener {
             startActivity(Intent(this, DonationActivity::class.java))
@@ -475,7 +472,7 @@ class MainActivity : AppCompatActivity() {
     /**
      * Debug builds only: `am start ... --es demo <scene>` opens on a screen with
      * a fixed deck and time, for the store screenshot workflows (scenes in
-     * .github/app.env): menu, card, complete, history, settings.
+     * .github/app.env): menu, card, complete, history.
      */
     private fun showDemo(scene: String) {
         val deck = deckManager.getDeck().shuffled(java.util.Random(52))
@@ -515,7 +512,6 @@ class MainActivity : AppCompatActivity() {
                 }
                 startActivity(Intent(this, PastWorkoutsActivity::class.java))
             }
-            "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
         }
     }
 
